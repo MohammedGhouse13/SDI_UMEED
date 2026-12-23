@@ -1,0 +1,96 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+  }
+
+  html[dir='rtl'] {
+    font-family: 'Noto Naskh Arabic', 'Plus Jakarta Sans', Tahoma, serif;
+  }
+
+  body {
+    @apply bg-slate-50 text-slate-900;
+  }
+
+  :focus-visible {
+    outline: 2px solid #D6AD48;
+    outline-offset: 2px;
+  }
+}
+
+/* Subtle Islamic-inspired geometric accent background for hero / headers */
+.geo-accent {
+  background-image: radial-gradient(rgba(214, 173, 72, 0.14) 1px, transparent 1px),
+    radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+  background-size: 28px 28px;
+  background-position: 0 0, 14px 14px;
+}
+
+/* Gen Z subtle mesh glow preserving brand emerald/dark green/gold identity */
+.genz-hero-mesh {
+  background:
+    radial-gradient(circle at 12% 22%, rgba(163, 230, 53, 0.14), transparent 36%),
+    radial-gradient(circle at 88% 18%, rgba(124, 58, 237, 0.16), transparent 34%),
+    radial-gradient(circle at 75% 85%, rgba(2, 132, 199, 0.14), transparent 38%),
+    linear-gradient(135deg, #033D32 0%, #075B43 58%, #0B2745 100%);
+}
+
+.bento-card {
+  @apply rounded-3xl border border-slate-200/80 bg-white shadow-sm transition-all duration-200;
+}
+
+.bento-card:hover {
+  @apply -translate-y-0.5 shadow-lg;
+}
+
+/* Respect accessibility reduced-motion preference */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .bento-card:hover {
+    transform: none !important;
+  }
+}
+
+/* Print / PDF Career Report Styles */
+@media print {
+  header,
+  nav,
+  aside,
+  footer,
+  .no-print {
+    display: none !important;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  .print-container {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    border: none !important;
+  }
+
+  .print-break-inside-avoid {
+    break-inside: avoid;
+  }
+}

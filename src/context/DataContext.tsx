@@ -478,11 +478,18 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     reviewRegistrationRequest(id, approve, actorName, note) {
       const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
       if (isSupabaseConfigured && supabase && isUuid) {
-        void supabase.rpc('approve_registration_request', {
-          _request_id: id,
-          _approve: approve,
-          _review_notes: note ?? null,
-        });
+        supabase
+          .rpc('approve_registration_request', {
+            _request_id: id,
+            _approve: approve,
+            _review_notes: note ?? null,
+          })
+          .then(({ error }) => {
+            if (error) {
+              console.error('approve_registration_request error:', error);
+              alert(`Could not save approval in Supabase: ${error.message}`);
+            }
+          });
       }
       setState((prev) => {
         const target = prev.registrationRequests.find((r) => r.id === id);

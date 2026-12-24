@@ -284,7 +284,7 @@ export const DashboardLayout: React.FC = () => {
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6">
+        <main className="flex-1 p-4 pb-28 sm:p-6 sm:pb-10 lg:pb-6">
           <div className="mx-auto max-w-7xl">
             <Outlet />
           </div>

@@ -260,7 +260,7 @@ export const CareerAssessmentPage: React.FC = () => {
       </div>
 
       {/* Navigation */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-12 sm:pb-4">
         <Button
           variant="outline"
           disabled={section === 1}
@@ -272,7 +272,7 @@ export const CareerAssessmentPage: React.FC = () => {
         {section < TOTAL_ASSESSMENT_SECTIONS ? (
           <Button
             disabled={!sectionComplete}
-            onClick={() => setSection((s) => Math.min(TOTAL_ASSESSMENT_SECTIONS, s + 1))}
+            onClick={() => { setSection((s) => Math.min(TOTAL_ASSESSMENT_SECTIONS, s + 1)); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
           >
             Next Section <ChevronRight className="h-4 w-4" />
           </Button>

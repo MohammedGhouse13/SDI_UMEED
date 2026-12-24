@@ -69,7 +69,9 @@ const TONE_STYLES: Record<OfficialTeamMember['accentTone'], { avatar: string; bo
   },
 };
 
-export const AboutPage: React.FC = () => (
+export const AboutPage: React.FC = () => {
+  const { siteContent } = useAppData();
+  return (
   <div>
     <PageHero
       eyebrow="About Team SDI Ummeed"
@@ -134,7 +136,8 @@ export const AboutPage: React.FC = () => (
       </div>
     </div>
   </div>
-);
+  );
+};
 
 export const MissionVisionPage: React.FC = () => (
   <div>

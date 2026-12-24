@@ -343,10 +343,7 @@ export const TeamPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Explicit Accuracy Note */}
-      <div className="rounded-2xl border border-slate-200 bg-white px-5 py-4 text-xs text-slate-600">
-        <strong>Identity & Accuracy Note:</strong> <strong>Mohammed Ghouse Mohiuddin</strong> (MBA Finance; Finance Manager at HSBC International Bank) and <strong>Mohammed Ghouse</strong> (B.Tech in Artificial Intelligence and Machine Learning; AI Engineer; Certified Career Counsellor) are two separate individuals and are maintained as distinct profiles.
-      </div>
+      
     </div>
   </div>
   );

@@ -97,6 +97,7 @@ export const ResourcesPage: React.FC = () => {
     if (r.visibility === 'mentors_only' && !['mentor', 'admin', 'super_admin'].includes(user?.role ?? '')) {
       return false;
     }
+    if (r.visibility !== 'public') return false;
     if (category !== 'ALL' && r.category !== category) return false;
     if (!query.trim()) return true;
     const q = query.toLowerCase();
@@ -147,9 +148,20 @@ export const ResourcesPage: React.FC = () => {
               <p className="mt-2 flex-1 text-xs leading-relaxed text-slate-600">{res.description}</p>
               <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs">
                 <span className="text-slate-500">Updated {res.updatedAt}</span>
-                <span className="inline-flex items-center gap-1 font-bold text-emeraldBrand">
-                  <BookOpen className="h-3.5 w-3.5" /> Access Ready
-                </span>
+{res.url && !res.url.startsWith('#') ? (
+  <a
+    href={res.url}
+    target="_blank"
+    rel="noopener noreferrer"
+    className="inline-flex items-center gap-1 font-bold text-emeraldBrand hover:underline"
+  >
+    <BookOpen className="h-3.5 w-3.5" /> Open Resource
+  </a>
+) : (
+  <span className="inline-flex items-center gap-1 font-medium text-slate-400">
+    <BookOpen className="h-3.5 w-3.5" /> Coming Soon
+  </span>
+)}
               </div>
             </Card>
           ))}

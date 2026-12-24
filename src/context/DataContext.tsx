@@ -93,6 +93,7 @@ interface DataContextValue extends DataState {
   reviewRegistrationRequest: (id: string, approve: boolean, actorName: string, note?: string) => void;
   bookAppointment: (apt: Omit<Appointment, 'id' | 'status'>) => { ok: boolean; error?: string };
   updateAppointmentStatus: (id: string, status: AppointmentStatus, note?: string) => void;
+  assignAppointmentMentor: (id: string, mentorId: string, mentorName: string) => void;
   addConfidentialNote: (note: Omit<ConfidentialMentorNote, 'id' | 'createdAt'>) => void;
   updateTaskStatus: (planId: string, taskId: string, status: TaskStatus) => void;
   addActionPlanTask: (planId: string, title: string, category: ActionPlan['tasks'][number]['category'], dueDate: string) => void;
@@ -268,7 +269,38 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
 
     void loadGlobalCms();
+    const loadLiveBookings = async () => {
+      try {
+        const { data: sessionData } = await supabase!.auth.getSession();
+        if (!sessionData?.session) return;
+        const { data, error } = await supabase!
+          .from('mentor_bookings')
+          .select('*')
+          .order('created_at', { ascending: false });
+        if (error || !data || !active) return;
+        const mapped: Appointment[] = data.map((row: Record<string, unknown>) => ({
+          id: String(row.id),
+          branchId: String(row.branch_id ?? 'br-hyd-main'),
+          studentId: String(row.student_user_id ?? ''),
+          studentName: String(row.student_name ?? 'Student'),
+          mentorId: String(row.mentor_id ?? ''),
+          mentorName: String(row.mentor_name ?? 'Unassigned'),
+          scheduledStart: String(row.scheduled_start ?? new Date().toISOString()),
+          scheduledEnd: String(row.scheduled_end ?? new Date().toISOString()),
+          mode: (row.mode as Appointment['mode']) ?? 'in_person',
+          topic: String(row.topic ?? 'Career Guidance'),
+          status: (row.status as AppointmentStatus) ?? 'requested',
+          studentNote: (row.student_note as string | null) ?? undefined,
+          mentorResponseNote: (row.admin_note as string | null) ?? undefined,
+        }));
+        setState((prev) => ({ ...prev, appointments: mapped }));
+      } catch {
+        // Table not yet created
+      }
+    };
+
     void loadLiveRegistrations();
+    void loadLiveBookings();
 
     const channel = supabase
       .channel('site_cms_state_live')
@@ -530,6 +562,31 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
         id: `apt-${Date.now()}`,
         status: 'requested',
       };
+      if (isSupabaseConfigured && supabase) {
+        supabase.auth.getUser().then(({ data: userData }) => {
+          supabase!
+            .from('mentor_bookings')
+            .insert({
+              id: created.id,
+              student_user_id: userData.user?.id ?? null,
+              student_name: created.studentName,
+              mentor_id: created.mentorId,
+              mentor_name: created.mentorName,
+              branch_id: created.branchId || 'br-hyd-main',
+              scheduled_start: created.scheduledStart,
+              scheduled_end: created.scheduledEnd,
+              mode: created.mode,
+              topic: created.topic,
+              status: created.status,
+              student_note: created.studentNote ?? null,
+            })
+            .then(({ error }) => {
+              if (error) {
+                console.error('mentor_bookings insert error:', error);
+              }
+            });
+        });
+      }
       setState((prev) => ({
         ...prev,
         appointments: [created, ...prev.appointments],
@@ -552,11 +609,57 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     },
 
     updateAppointmentStatus(id, status, note) {
+      if (isSupabaseConfigured && supabase) {
+        supabase
+          .from('mentor_bookings')
+          .update({ status, admin_note: note ?? null })
+          .eq('id', id)
+          .then(({ error }) => {
+            if (error) {
+              console.error('mentor_bookings status error:', error);
+              alert(`Could not update booking: ${error.message}`);
+            }
+          });
+      }
       setState((prev) => ({
         ...prev,
         appointments: prev.appointments.map((a) =>
           a.id === id ? { ...a, status, mentorResponseNote: note ?? a.mentorResponseNote } : a
         ),
+      }));
+    },
+
+    assignAppointmentMentor(id, mentorId, mentorName) {
+      if (isSupabaseConfigured && supabase) {
+        supabase
+          .from('mentor_bookings')
+          .update({ mentor_id: mentorId, mentor_name: mentorName, status: 'confirmed' })
+          .eq('id', id)
+          .then(({ error }) => {
+            if (error) {
+              console.error('assignAppointmentMentor error:', error);
+              alert(`Could not assign mentor: ${error.message}`);
+            }
+          });
+      }
+      setState((prev) => ({
+        ...prev,
+        appointments: prev.appointments.map((a) =>
+          a.id === id ? { ...a, mentorId, mentorName, status: 'confirmed' } : a
+        ),
+        auditLogs: [
+          {
+            id: `aud-${Date.now()}`,
+            actorName: 'Admin',
+            actorRole: 'super_admin',
+            action: 'mentor_assignment.updated',
+            entityType: 'mentor_bookings',
+            branchName: 'Hyderabad Central Branch',
+            details: `Assigned ${mentorName} to booking ${id}`,
+            createdAt: new Date().toISOString(),
+          },
+          ...prev.auditLogs,
+        ],
       }));
     },
 

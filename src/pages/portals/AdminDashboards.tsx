@@ -15,12 +15,12 @@ import { Badge, Button, Card, StatCard } from '@/components/ui/Primitives';
 import { exportToCsv, formatDateTime } from '@/lib/utils';
 
 const INTEREST_DISTRIBUTION = [
-  { dim: 'Realistic', count: 28 },
-  { dim: 'Investigative', count: 44 },
-  { dim: 'Artistic', count: 21 },
-  { dim: 'Social', count: 38 },
-  { dim: 'Enterprising', count: 32 },
-  { dim: 'Conventional', count: 25 },
+  { dim: 'Realistic', count: 0 },
+  { dim: 'Investigative', count: 0 },
+  { dim: 'Artistic', count: 0 },
+  { dim: 'Social', count: 0 },
+  { dim: 'Enterprising', count: 0 },
+  { dim: 'Conventional', count: 0 },
 ];
 
 export const BranchAdminDashboard: React.FC<{ isSuperAdmin?: boolean }> = ({ isSuperAdmin = false }) => {
@@ -33,9 +33,15 @@ export const BranchAdminDashboard: React.FC<{ isSuperAdmin?: boolean }> = ({ isS
     events,
     addEvent,
     programmes,
+    appointments,
+    teamMembers,
+    assignAppointmentMentor,
+    updateAppointmentStatus,
     auditLogs,
     contactMessages,
   } = useAppData();
+
+  const [selectedMentors, setSelectedMentors] = useState<Record<string, string>>({});
 
   const [newBranchName, setNewBranchName] = useState('');
   const [newBranchCity, setNewBranchCity] = useState('');
@@ -171,10 +177,94 @@ export const BranchAdminDashboard: React.FC<{ isSuperAdmin?: boolean }> = ({ isS
         </div>
       </Card>
 
+      {/* Mentor Appointments & Assignment Queue */}
+      <Card id="appointments" className="p-6">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-lg font-extrabold text-slate-900">Mentor Appointments & Assignment</h2>
+          <Badge variant="emerald">{appointments.length} total</Badge>
+        </div>
+        <div className="mt-4 space-y-3">
+          {appointments.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-slate-200 bg-slate-50 px-4 py-6 text-center text-sm text-slate-500">
+              No mentor appointment requests yet. New student bookings will appear here live.
+            </p>
+          ) : (
+            appointments.map((apt) => {
+              const chosenId = selectedMentors[apt.id] ?? apt.mentorId ?? teamMembers[0]?.id ?? '';
+              const chosenMember = teamMembers.find((m) => m.id === chosenId) ?? teamMembers[0];
+              return (
+                <div
+                  key={apt.id}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4"
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-bold text-slate-900">{apt.studentName}</span>
+                      <Badge variant="slate">{apt.mode.replace('_', ' ')}</Badge>
+                      <Badge
+                        variant={
+                          apt.status === 'confirmed'
+                            ? 'emerald'
+                            : apt.status === 'cancelled'
+                            ? 'rose'
+                            : 'amber'
+                        }
+                      >
+                        {apt.status}
+                      </Badge>
+                    </div>
+                    <p className="mt-1 text-xs text-slate-700">
+                      Topic: <strong>{apt.topic}</strong> • {formatDateTime(apt.scheduledStart)}
+                    </p>
+                    <p className="mt-0.5 text-xs text-slate-500">
+                      Current Mentor: <strong>{apt.mentorName || 'Unassigned'}</strong>
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <select
+                      value={chosenId}
+                      onChange={(e) =>
+                        setSelectedMentors((prev) => ({ ...prev, [apt.id]: e.target.value }))
+                      }
+                      className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800"
+                    >
+                      {teamMembers.map((m) => (
+                        <option key={m.id} value={m.id}>
+                          {m.fullName}
+                        </option>
+                      ))}
+                    </select>
+                    <Button
+                      size="sm"
+                      onClick={() => {
+                        if (chosenMember) {
+                          assignAppointmentMentor(apt.id, chosenMember.id, chosenMember.fullName);
+                        }
+                      }}
+                    >
+                      Assign & Confirm
+                    </Button>
+                    {apt.status !== 'cancelled' && (
+                      <Button
+                        size="sm"
+                        variant="danger"
+                        onClick={() => updateAppointmentStatus(apt.id, 'cancelled')}
+                      >
+                        Cancel
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+      </Card>
+
       {/* Analytics Chart + Quick Event Creator */}
       <div id="analytics" className="grid gap-6 lg:grid-cols-12">
         <Card className="p-6 lg:col-span-7">
-          <h2 className="text-lg font-extrabold text-slate-900">Career Interest Distribution (Sample Analytics)</h2>
+          <h2 className="text-lg font-extrabold text-slate-900">Career Interest Distribution</h2>
           <div className="mt-4 h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={INTEREST_DISTRIBUTION}>

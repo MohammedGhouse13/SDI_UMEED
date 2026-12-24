@@ -204,15 +204,38 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           if (error || !data.user) {
             return { ok: false, error: error?.message ?? 'Unable to submit registration.' };
           }
-          await supabase.from('registration_requests').insert({
+          const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+            payload.branchId
+          );
+          const resolvedBranchId = isUuid
+            ? payload.branchId
+            : '22222222-2222-2222-2222-222222222222';
+
+          // Ensure profile exists even if auth trigger didn't run
+          await supabase.from('profiles').upsert(
+            {
+              id: data.user.id,
+              full_name: payload.fullName,
+              email: payload.email,
+              phone: payload.phone,
+              branch_id: resolvedBranchId,
+              status: 'pending',
+            },
+            { onConflict: 'id' }
+          );
+
+          const { error: reqError } = await supabase.from('registration_requests').insert({
             user_id: data.user.id,
             requested_role: payload.requestedRole,
-            branch_id: payload.branchId,
+            branch_id: resolvedBranchId,
             institution_name: payload.institutionName,
             grade_or_year: payload.gradeOrYear,
             guardian_name: payload.guardianName,
             guardian_phone: payload.guardianPhone,
           });
+          if (reqError) {
+            return { ok: false, error: `Registration saved, but queue error: ${reqError.message}` };
+          }
           return { ok: true, pending: true };
         }
 

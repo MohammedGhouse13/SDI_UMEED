@@ -104,7 +104,7 @@ interface DataContextValue extends DataState {
   toggleParentConsent: (linkId: string, field: 'consentViewAssessments' | 'consentViewRecommendations' | 'consentViewAppointments') => void;
 }
 
-const STORAGE_KEY = 'sdi_ummeed_hyd_state_v2';
+const STORAGE_KEY = 'sdi_ummeed_hyd_state_v3';
 
 const INITIAL_STATE: DataState = {
   siteContent: DEFAULT_SITE_CONTENT,

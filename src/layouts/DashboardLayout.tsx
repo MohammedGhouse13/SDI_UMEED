@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   Bell,
   BookOpen,
@@ -89,7 +89,19 @@ export const DashboardLayout: React.FC = () => {
   const { notifications, markNotificationRead } = useAppData();
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  useEffect(() => {
+    if (location.hash) {
+      const target = document.getElementById(location.hash.slice(1));
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, [location.pathname, location.hash]);
   const [notifOpen, setNotifOpen] = useState(false);
 
   if (!user) return null;
@@ -150,14 +162,18 @@ export const DashboardLayout: React.FC = () => {
               key={item.to}
               to={item.to}
               onClick={() => setSidebarOpen(false)}
-              className={({ isActive }) =>
-                cn(
+              className={({ isActive }) => {
+                const [basePath, hash] = item.to.split('#');
+                const active = hash
+                  ? location.pathname === basePath && location.hash === `#${hash}`
+                  : isActive && !location.hash;
+                return cn(
                   'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors',
-                  isActive && !item.to.includes('#')
+                  active
                     ? 'bg-emeraldBrand text-white shadow-sm'
                     : 'text-white/80 hover:bg-white/10 hover:text-white'
-                )
-              }
+                );
+              }}
             >
               {item.icon}
               <span>{item.label}</span>

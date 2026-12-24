@@ -16,6 +16,10 @@
     @apply bg-slate-50 text-slate-900;
   }
 
+  [id] {
+    scroll-margin-top: 5.5rem;
+  }
+
   :focus-visible {
     outline: 2px solid #D6AD48;
     outline-offset: 2px;

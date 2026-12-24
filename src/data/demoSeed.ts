@@ -26,12 +26,12 @@ export const SAMPLE_BRANCHES: Branch[] = [
     id: 'br-hyd-main',
     organisationId: 'org-sdi-hyd',
     code: 'HYD-MAIN',
-    name: 'Hyderabad Central Branch (Sample)',
+    name: 'Hyderabad Central Branch ',
     city: 'Hyderabad',
     state: 'Telangana',
-    address: 'Hyderabad, Telangana, India — Update official address',
+    address: 'Hyderabad, Telangana, India',
     zonesCount: 3,
-    studentsCount: 142,
+    studentsCount: 0,
     isActive: true,
   },
   {
@@ -41,9 +41,9 @@ export const SAMPLE_BRANCHES: Branch[] = [
     name: 'Tolichowki & Golconda Zone (Future Expansion)',
     city: 'Hyderabad',
     state: 'Telangana',
-    address: 'Planned Zone Desk — Update official address',
+    address: 'Planned Zone Desk ',
     zonesCount: 2,
-    studentsCount: 64,
+    studentsCount: 0,
     isActive: true,
   },
 ];
@@ -269,217 +269,20 @@ export const SAMPLE_RESOURCES: EducationalResource[] = [
   },
 ];
 
-export const SAMPLE_REG_REQUESTS: RegistrationRequest[] = [
-  {
-    id: 'req-101',
-    userId: 'u-pending-1',
-    fullName: 'Sample Applicant A',
-    email: 'applicant.a@example.org',
-    phone: '+91-00000-10001',
-    requestedRole: 'student',
-    branchId: 'br-hyd-main',
-    branchName: 'Hyderabad Central Branch (Sample)',
-    institutionName: 'Sample High School',
-    gradeOrYear: 'Class 10',
-    guardianName: 'Sample Guardian A',
-    guardianPhone: '+91-00000-20001',
-    status: 'pending',
-    submittedAt: '2026-12-20T09:15:00+05:30',
-  },
-  {
-    id: 'req-102',
-    userId: 'u-pending-2',
-    fullName: 'Sample Applicant B',
-    email: 'applicant.b@example.org',
-    phone: '+91-00000-10002',
-    requestedRole: 'parent',
-    branchId: 'br-hyd-main',
-    branchName: 'Hyderabad Central Branch (Sample)',
-    institutionName: 'N/A — Parent Account',
-    gradeOrYear: 'Linked student request',
-    status: 'pending',
-    submittedAt: '2026-12-21T14:40:00+05:30',
-  },
-];
+export const SAMPLE_REG_REQUESTS: RegistrationRequest[] = [];
 
-export const SAMPLE_APPOINTMENTS: Appointment[] = [
-  {
-    id: 'apt-1',
-    branchId: 'br-hyd-main',
-    studentId: 'u-student-1',
-    studentName: 'Sample Student (Hyderabad)',
-    mentorId: 'u-mentor-1',
-    mentorName: 'Sample Career Guider / Mentor',
-    scheduledStart: '2026-12-28T16:00:00+05:30',
-    scheduledEnd: '2026-12-28T16:45:00+05:30',
-    mode: 'online',
-    locationOrLink: 'Video link shared on confirmation',
-    topic: 'Reviewing RIASEC Career Assessment Results',
-    status: 'confirmed',
-    studentNote: 'Would like to compare Software Engineering and Data Analytics.',
-  },
-  {
-    id: 'apt-2',
-    branchId: 'br-hyd-main',
-    studentId: 'u-student-2',
-    studentName: 'Sample Student B',
-    mentorId: 'u-mentor-1',
-    mentorName: 'Sample Career Guider / Mentor',
-    scheduledStart: '2026-12-29T11:00:00+05:30',
-    scheduledEnd: '2026-12-29T11:45:00+05:30',
-    mode: 'in_person',
-    locationOrLink: 'Hyderabad Study Desk',
-    topic: 'Stream Selection after Class 10',
-    status: 'requested',
-  },
-];
+export const SAMPLE_APPOINTMENTS: Appointment[] = [];
 
-export const SAMPLE_SESSIONS: GuidanceSession[] = [
-  {
-    id: 'ses-1',
-    studentId: 'u-student-1',
-    studentName: 'Sample Student (Hyderabad)',
-    mentorId: 'u-mentor-1',
-    mentorName: 'Sample Career Guider / Mentor',
-    sessionDate: '2026-12-15T16:00:00+05:30',
-    durationMinutes: 45,
-    summarySharedWithStudent: 'Discussed academic strengths in mathematics and problem solving. Student will complete the 12-section RIASEC assessment before the next session and shortlist 3 careers to explore.',
-    nextFollowUpDate: '2026-12-28',
-  },
-];
+export const SAMPLE_SESSIONS: GuidanceSession[] = [];
 
-export const SAMPLE_CONFIDENTIAL_NOTES: ConfidentialMentorNote[] = [
-  {
-    id: 'mn-1',
-    sessionId: 'ses-1',
-    studentId: 'u-student-1',
-    studentName: 'Sample Student (Hyderabad)',
-    mentorId: 'u-mentor-1',
-    noteContent: 'INTERNAL ONLY: Student expressed slight anxiety about balancing entrance exam prep and family expectations. Keep discussion encouraging and step-by-step.',
-    riskOrSafeguardingFlag: false,
-    createdAt: '2026-12-15T16:50:00+05:30',
-  },
-];
+export const SAMPLE_CONFIDENTIAL_NOTES: ConfidentialMentorNote[] = [];
 
-export const SAMPLE_ACTION_PLANS: ActionPlan[] = [
-  {
-    id: 'ap-1',
-    studentId: 'u-student-1',
-    studentName: 'Sample Student (Hyderabad)',
-    mentorName: 'Sample Career Guider / Mentor',
-    title: '60-Day Career Exploration & Academic Plan',
-    targetCareer: 'Software Engineering / Data Analytics',
-    goalStatement: 'Explore top quantitative and computing careers, strengthen core math foundations, and attend one career workshop.',
-    status: 'active',
-    tasks: [
-      {
-        id: 't-1',
-        title: 'Complete the 12-section RIASEC Career Assessment',
-        description: 'Answer thoughtfully based on genuine interests.',
-        category: 'exploration',
-        dueDate: '2026-12-27',
-        status: 'completed',
-      },
-      {
-        id: 't-2',
-        title: 'Read 3 career profiles in the Career Explorer',
-        description: 'Note required education and key foundational skills.',
-        category: 'exploration',
-        dueDate: '2027-01-05',
-        status: 'in_progress',
-      },
-      {
-        id: 't-3',
-        title: 'Follow weekly Mathematics revision schedule',
-        description: '4 focused sessions per week before mock tests.',
-        category: 'academic',
-        dueDate: '2027-01-15',
-        status: 'todo',
-      },
-      {
-        id: 't-4',
-        title: 'Attend Career Orientation Seminar',
-        description: 'Prepare 2 questions for the Q&A segment.',
-        category: 'mentoring',
-        dueDate: '2027-01-17',
-        status: 'todo',
-      },
-    ],
-  },
-];
+export const SAMPLE_ACTION_PLANS: ActionPlan[] = [];
 
-export const SAMPLE_PARENT_LINKS: ParentStudentLink[] = [
-  {
-    id: 'psl-1',
-    parentId: 'u-parent-1',
-    parentName: 'Sample Parent / Guardian',
-    studentId: 'u-student-1',
-    studentName: 'Sample Student (Hyderabad)',
-    relationship: 'Guardian',
-    isVerified: true,
-    consentViewAssessments: true,
-    consentViewRecommendations: true,
-    consentViewAppointments: true,
-  },
-];
+export const SAMPLE_PARENT_LINKS: ParentStudentLink[] = [];
 
-export const SAMPLE_NOTIFICATIONS: NotificationItem[] = [
-  {
-    id: 'not-1',
-    userId: 'all',
-    roleTarget: 'student',
-    title: 'Upcoming Guidance Appointment',
-    body: 'Your session "Reviewing RIASEC Career Assessment Results" is scheduled for 28 Dec 2026.',
-    type: 'appointment_confirmed',
-    isRead: false,
-    actionUrl: '/portal/student/appointments',
-    createdAt: '2026-12-22T08:00:00+05:30',
-  },
-  {
-    id: 'not-2',
-    userId: 'all',
-    roleTarget: 'admin',
-    title: '2 Pending Registration Requests',
-    body: 'New applicants are waiting for branch-level review and approval.',
-    type: 'registration_pending',
-    isRead: false,
-    actionUrl: '/portal/admin/approvals',
-    createdAt: '2026-12-21T15:00:00+05:30',
-  },
-];
+export const SAMPLE_NOTIFICATIONS: NotificationItem[] = [];
 
-export const SAMPLE_AUDIT_LOGS: AuditLogEntry[] = [
-  {
-    id: 'aud-1',
-    actorName: 'Sample Branch Admin (Hyderabad)',
-    actorRole: 'admin',
-    action: 'mentor_assignment.created',
-    entityType: 'mentor_assignments',
-    branchName: 'Hyderabad Central Branch',
-    details: 'Assigned Sample Student (Hyderabad) to Sample Career Guider / Mentor',
-    createdAt: '2026-12-12T10:30:00+05:30',
-  },
-  {
-    id: 'aud-2',
-    actorName: 'Sample Super Admin',
-    actorRole: 'super_admin',
-    action: 'system_setting.updated',
-    entityType: 'system_settings',
-    branchName: 'All SDI Branches',
-    details: 'Verified parent consent gate is enabled by default',
-    createdAt: '2026-12-14T18:10:00+05:30',
-  },
-];
+export const SAMPLE_AUDIT_LOGS: AuditLogEntry[] = [];
 
-export const SAMPLE_CONTACT_MESSAGES: ContactMessage[] = [
-  {
-    id: 'msg-1',
-    fullName: 'Sample Parent Inquiry',
-    email: 'inquiry@example.org',
-    phone: '+91-00000-30001',
-    subject: 'Upcoming Career Guidance Workshop',
-    message: 'Could you please confirm registration timing for Class 10 students?',
-    status: 'new',
-    createdAt: '2026-12-20T12:00:00+05:30',
-  },
-];
+export const SAMPLE_CONTACT_MESSAGES: ContactMessage[] = [];

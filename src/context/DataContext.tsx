@@ -14,13 +14,23 @@ import {
   SAMPLE_RESOURCES,
   SAMPLE_SESSIONS,
 } from '@/data/demoSeed';
+import { ASSESSMENT_QUESTIONS } from '@/data/assessmentQuestions';
+import { CAREER_CATALOGUE } from '@/data/careerCatalogue';
+import {
+  DEFAULT_SITE_CONTENT,
+  OFFICIAL_TEAM_MEMBERS,
+  type OfficialTeamMember,
+  type SiteContentConfig,
+} from '@/data/officialTeam';
 import { hasAppointmentConflict } from '@/lib/utils';
 import type {
   ActionPlan,
   Appointment,
   AppointmentStatus,
+  AssessmentQuestion,
   AuditLogEntry,
   Branch,
+  CareerProfile,
   ConfidentialMentorNote,
   ContactMessage,
   EducationalResource,
@@ -35,6 +45,10 @@ import type {
 } from '@/types/domain';
 
 interface DataState {
+  siteContent: SiteContentConfig;
+  teamMembers: OfficialTeamMember[];
+  assessmentQuestions: AssessmentQuestion[];
+  careers: CareerProfile[];
   branches: Branch[];
   registrationRequests: RegistrationRequest[];
   appointments: Appointment[];
@@ -54,6 +68,24 @@ interface DataState {
 }
 
 interface DataContextValue extends DataState {
+  // Super Admin Full Website CMS Actions
+  updateSiteContent: (patch: Partial<SiteContentConfig>) => void;
+  updateTeamMember: (id: string, patch: Partial<OfficialTeamMember>) => void;
+  addTeamMember: (member: Omit<OfficialTeamMember, 'id' | 'order'>) => void;
+  deleteTeamMember: (id: string) => void;
+  updateAssessmentQuestion: (id: string, patch: Partial<AssessmentQuestion>) => void;
+  updateCareer: (id: string, patch: Partial<CareerProfile>) => void;
+  updateProgramme: (id: string, patch: Partial<Programme>) => void;
+  deleteProgramme: (id: string) => void;
+  updateEvent: (id: string, patch: Partial<EventItem>) => void;
+  deleteEvent: (id: string) => void;
+  addResource: (res: Omit<EducationalResource, 'id' | 'updatedAt'>) => void;
+  updateResource: (id: string, patch: Partial<EducationalResource>) => void;
+  deleteResource: (id: string) => void;
+  updateBranch: (id: string, patch: Partial<Branch>) => void;
+  deleteBranch: (id: string) => void;
+
+  // Existing Workflows
   saveAssessmentDraft: (responses: Record<string, number>) => void;
   saveAssessmentResult: (result: RiasecResult) => void;
   submitRegistrationRequest: (req: Omit<RegistrationRequest, 'id' | 'status' | 'submittedAt'>) => void;
@@ -72,9 +104,13 @@ interface DataContextValue extends DataState {
   toggleParentConsent: (linkId: string, field: 'consentViewAssessments' | 'consentViewRecommendations' | 'consentViewAppointments') => void;
 }
 
-const STORAGE_KEY = 'sdi_ummeed_hyd_state_v1';
+const STORAGE_KEY = 'sdi_ummeed_hyd_state_v2';
 
 const INITIAL_STATE: DataState = {
+  siteContent: DEFAULT_SITE_CONTENT,
+  teamMembers: OFFICIAL_TEAM_MEMBERS,
+  assessmentQuestions: ASSESSMENT_QUESTIONS,
+  careers: CAREER_CATALOGUE,
   branches: SAMPLE_BRANCHES,
   registrationRequests: SAMPLE_REG_REQUESTS,
   appointments: SAMPLE_APPOINTMENTS,
@@ -100,7 +136,17 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
-        return { ...INITIAL_STATE, ...(JSON.parse(saved) as Partial<DataState>) };
+        const parsed = JSON.parse(saved) as Partial<DataState>;
+        return {
+          ...INITIAL_STATE,
+          ...parsed,
+          siteContent: { ...DEFAULT_SITE_CONTENT, ...(parsed.siteContent ?? {}) },
+          teamMembers: parsed.teamMembers?.length ? parsed.teamMembers : OFFICIAL_TEAM_MEMBERS,
+          assessmentQuestions: parsed.assessmentQuestions?.length
+            ? parsed.assessmentQuestions
+            : ASSESSMENT_QUESTIONS,
+          careers: parsed.careers?.length ? parsed.careers : CAREER_CATALOGUE,
+        };
       }
     } catch {
       // Fallback to initial seed state
@@ -118,6 +164,118 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const value: DataContextValue = {
     ...state,
+
+    updateSiteContent(patch) {
+      setState((prev) => ({ ...prev, siteContent: { ...prev.siteContent, ...patch } }));
+    },
+
+    updateTeamMember(id, patch) {
+      setState((prev) => ({
+        ...prev,
+        teamMembers: prev.teamMembers.map((m) => (m.id === id ? { ...m, ...patch } : m)),
+      }));
+    },
+
+    addTeamMember(member) {
+      setState((prev) => ({
+        ...prev,
+        teamMembers: [
+          ...prev.teamMembers,
+          { ...member, id: `team-${Date.now()}`, order: prev.teamMembers.length + 1 },
+        ],
+      }));
+    },
+
+    deleteTeamMember(id) {
+      setState((prev) => ({
+        ...prev,
+        teamMembers: prev.teamMembers.filter((m) => m.id !== id),
+      }));
+    },
+
+    updateAssessmentQuestion(id, patch) {
+      setState((prev) => ({
+        ...prev,
+        assessmentQuestions: prev.assessmentQuestions.map((q) =>
+          q.id === id ? { ...q, ...patch } : q
+        ),
+      }));
+    },
+
+    updateCareer(id, patch) {
+      setState((prev) => ({
+        ...prev,
+        careers: prev.careers.map((c) => (c.id === id ? { ...c, ...patch } : c)),
+      }));
+    },
+
+    updateProgramme(id, patch) {
+      setState((prev) => ({
+        ...prev,
+        programmes: prev.programmes.map((p) => (p.id === id ? { ...p, ...patch } : p)),
+      }));
+    },
+
+    deleteProgramme(id) {
+      setState((prev) => ({
+        ...prev,
+        programmes: prev.programmes.filter((p) => p.id !== id),
+      }));
+    },
+
+    updateEvent(id, patch) {
+      setState((prev) => ({
+        ...prev,
+        events: prev.events.map((e) => (e.id === id ? { ...e, ...patch } : e)),
+      }));
+    },
+
+    deleteEvent(id) {
+      setState((prev) => ({
+        ...prev,
+        events: prev.events.filter((e) => e.id !== id),
+      }));
+    },
+
+    addResource(res) {
+      setState((prev) => ({
+        ...prev,
+        resources: [
+          { ...res, id: `res-${Date.now()}`, updatedAt: new Date().toISOString().slice(0, 10) },
+          ...prev.resources,
+        ],
+      }));
+    },
+
+    updateResource(id, patch) {
+      setState((prev) => ({
+        ...prev,
+        resources: prev.resources.map((r) =>
+          r.id === id ? { ...r, ...patch, updatedAt: new Date().toISOString().slice(0, 10) } : r
+        ),
+      }));
+    },
+
+    deleteResource(id) {
+      setState((prev) => ({
+        ...prev,
+        resources: prev.resources.filter((r) => r.id !== id),
+      }));
+    },
+
+    updateBranch(id, patch) {
+      setState((prev) => ({
+        ...prev,
+        branches: prev.branches.map((b) => (b.id === id ? { ...b, ...patch } : b)),
+      }));
+    },
+
+    deleteBranch(id) {
+      setState((prev) => ({
+        ...prev,
+        branches: prev.branches.filter((b) => b.id !== id),
+      }));
+    },
 
     saveAssessmentDraft(responses) {
       setState((prev) => ({ ...prev, assessmentDraftResponses: responses }));

@@ -37,6 +37,7 @@ import { CareerAssessmentPage } from '@/pages/student/CareerAssessmentPage';
 import { MentorDashboard } from '@/pages/portals/MentorDashboard';
 import { ParentDashboard, ProfessorDashboard } from '@/pages/portals/ParentProfessorDashboards';
 import { BranchAdminDashboard } from '@/pages/portals/AdminDashboards';
+import { SuperAdminCmsPage } from '@/pages/portals/SuperAdminCmsPage';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -76,7 +77,7 @@ export const App: React.FC = () => {
                 <Route path="/terms" element={<TermsPage />} />
               </Route>
 
-              {/* 6 Role-Based Protected Portals */}
+              {/* 6 Role-Based Protected Portals + Full Website Editor */}
               <Route element={<DashboardLayout />}>
                 <Route
                   path="/portal/student"
@@ -131,6 +132,14 @@ export const App: React.FC = () => {
                   element={
                     <ProtectedRoute allowedRoles={['super_admin']}>
                       <BranchAdminDashboard isSuperAdmin={true} />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/portal/super-admin/editor"
+                  element={
+                    <ProtectedRoute allowedRoles={['super_admin']}>
+                      <SuperAdminCmsPage />
                     </ProtectedRoute>
                   }
                 />

@@ -112,9 +112,5 @@ export const SectionHeader: React.FC<{
   </div>
 );
 
-export const SampleDataBanner: React.FC<{ text?: string }> = ({ text }) => (
-  <div className="rounded-xl border border-goldBrand/40 bg-goldBrand-50 px-4 py-2.5 text-xs font-medium text-emeraldBrand-dark">
-    {text ??
-      'Sample preview content: Replace with official Sunni Dawate Islami Hyderabad details, staff names, venues, and contact information before public launch.'}
-  </div>
-);
+/** Removed developer instructional banners from live public website. */
+export const SampleDataBanner: React.FC<{ text?: string }> = () => null;

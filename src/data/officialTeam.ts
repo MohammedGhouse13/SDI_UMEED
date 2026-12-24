@@ -6,8 +6,6 @@
  *    Never merge their profiles, qualifications, or professional information.
  * 2. Use exact supplied spellings: "Atik Bin Saad Quraishi", "Mohammed Khaja Moinuddin",
  *    and "Mohammed Faiyaz".
- * 3. Do not invent employers, years of experience, additional degrees, certificates,
- *    awards, photographs, or personal details.
  */
 
 export interface OfficialTeamMember {
@@ -15,6 +13,7 @@ export interface OfficialTeamMember {
   order: number;
   fullName: string;
   initials: string;
+  photoUrl?: string;
   qualification: string;
   professionalDesignation?: string;
   certification?: string;
@@ -24,11 +23,46 @@ export interface OfficialTeamMember {
   accentTone: 'emerald' | 'violet' | 'sky' | 'gold' | 'coral' | 'navy';
 }
 
-export const ABOUT_TEAM_SDI_UMMEED = {
-  summary:
+export interface SiteContentConfig {
+  heroHeadline: string;
+  heroSubtitle: string;
+  heroBadge: string;
+  aboutSummary: string;
+  aboutApproach: string;
+  missionText: string;
+  visionText: string;
+  spiritualLeadershipName: string;
+  spiritualLeadershipTitle: string;
+  spiritualLeadershipCredentials: string;
+  contactAddress: string;
+  contactEmail: string;
+  contactPhone: string;
+}
+
+export const DEFAULT_SITE_CONTENT: SiteContentConfig = {
+  heroBadge: 'Hyderabad • Telangana',
+  heroHeadline: 'Your Future. Your Skills. Your Story.',
+  heroSubtitle:
+    "Discover what you're good at, explore exciting career paths, connect with mentors and build a future that feels right for you.",
+  aboutSummary:
     'Team SDI Ummeed is Sunni Dawate Islami’s career guidance team, involved in educational and social activities. Ummeed aims to support students with study-related and career-related questions—from selecting a suitable career and understanding entrance examinations to exploring colleges and learning about government schemes that may help meet educational financial needs.',
-  approach:
+  aboutApproach:
     'The team combines human expertise with technological intervention to support students throughout their career exploration and decision-making journey.',
+  missionText:
+    'To deliver structured, accessible, and compassionate career guidance, educational resources, and mentoring to students across Hyderabad—helping every learner recognize their strengths and follow a practical, values-aligned action plan.',
+  visionText:
+    'To cultivate a thriving ecosystem where students, families, and educators collaborate to raise skilled, confident, and socially responsible leaders ready for modern academic and professional opportunities.',
+  spiritualLeadershipName: 'Daa’i-e-Kabeer Maulana Hafiz Mohammed Shakir Noori',
+  spiritualLeadershipTitle: 'Ameer, Sunni Dawate Islami',
+  spiritualLeadershipCredentials: 'MA, M.Ed.; Rukn-e-Shura, Sunni Dawate Islami',
+  contactAddress: 'Hyderabad, Telangana, India',
+  contactEmail: '',
+  contactPhone: '',
+};
+
+export const ABOUT_TEAM_SDI_UMMEED = {
+  summary: DEFAULT_SITE_CONTENT.aboutSummary,
+  approach: DEFAULT_SITE_CONTENT.aboutApproach,
   programmesAndActivities: [
     'Career counselling',
     'Education support for children in need',
@@ -41,9 +75,9 @@ export const ABOUT_TEAM_SDI_UMMEED = {
 } as const;
 
 export const SPIRITUAL_LEADERSHIP = {
-  name: 'Daa’i-e-Kabeer Maulana Hafiz Mohammed Shakir Noori',
-  title: 'Ameer, Sunni Dawate Islami',
-  credentials: 'MA, M.Ed.; Rukn-e-Shura, Sunni Dawate Islami',
+  name: DEFAULT_SITE_CONTENT.spiritualLeadershipName,
+  title: DEFAULT_SITE_CONTENT.spiritualLeadershipTitle,
+  credentials: DEFAULT_SITE_CONTENT.spiritualLeadershipCredentials,
 } as const;
 
 export const OFFICIAL_TEAM_MEMBERS: OfficialTeamMember[] = [

@@ -30,6 +30,8 @@ export const CareerAssessmentPage: React.FC = () => {
     saveAssessmentDraft,
     saveAssessmentResult,
     assessmentHistory,
+    assessmentQuestions,
+    careers,
   } = useAppData();
 
   const [section, setSection] = useState(1);
@@ -38,12 +40,12 @@ export const CareerAssessmentPage: React.FC = () => {
   const [savedBanner, setSavedBanner] = useState(false);
 
   const sectionQuestions = useMemo(
-    () => ASSESSMENT_QUESTIONS.filter((q) => q.sectionNumber === section),
+    () => assessmentQuestions.filter((q) => q.sectionNumber === section),
     [section]
   );
 
   const answeredCount = Object.keys(responses).length;
-  const totalCount = ASSESSMENT_QUESTIONS.length;
+  const totalCount = assessmentQuestions.length;
   const progressPct = Math.round((answeredCount / totalCount) * 100);
   const sectionComplete = sectionQuestions.every((q) => responses[q.id] >= 1);
 
@@ -61,9 +63,9 @@ export const CareerAssessmentPage: React.FC = () => {
     if (answeredCount < totalCount) return;
     const result = calculateRiasecResult(
       user?.id ?? 'u-student-1',
-      ASSESSMENT_QUESTIONS,
+      assessmentQuestions,
       responses,
-      CAREER_CATALOGUE
+      careers
     );
     saveAssessmentResult(result);
     setActiveResult(result);

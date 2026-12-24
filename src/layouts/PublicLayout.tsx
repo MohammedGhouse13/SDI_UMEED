@@ -223,7 +223,7 @@ export const PublicLayout: React.FC = () => {
               </li>
               <li className="flex items-center gap-2">
                 <Mail className="h-4 w-4 shrink-0 text-goldBrand" />
-                <span>Official contact pending update</span>
+                <span>Contact via our Contact page</span>
               </li>
               <li><Link to="/privacy-policy" className="hover:text-white">Privacy Policy (Draft)</Link></li>
               <li><Link to="/terms" className="hover:text-white">Terms & Conditions (Draft)</Link></li>
@@ -233,7 +233,7 @@ export const PublicLayout: React.FC = () => {
         <div className="border-t border-white/10">
           <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 px-4 py-4 text-xs text-white/70 sm:flex-row sm:px-6">
             <p>© {new Date().getFullYear()} Sunni Dawate Islami Hyderabad — SDI Ummeed. All rights reserved.</p>
-            <p>Sample placeholder content flagged where official organisation records are required.</p>
+            <p>Empowering students across Hyderabad, Telangana.</p>
           </div>
         </div>
       </footer>

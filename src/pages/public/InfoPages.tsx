@@ -20,6 +20,7 @@ import {
   type OfficialTeamMember,
 } from '@/data/officialTeam';
 import { Badge, Card, SampleDataBanner, SectionHeader } from '@/components/ui/Primitives';
+import { useAppData } from '@/context/DataContext';
 
 const PageHero: React.FC<{ eyebrow: string; title: string; subtitle: string }> = ({
   eyebrow,
@@ -104,10 +105,10 @@ export const AboutPage: React.FC = () => (
             Spiritual Leadership
           </p>
           <h3 className="mt-2 text-lg font-extrabold text-emeraldBrand-dark">
-            {SPIRITUAL_LEADERSHIP.name}
+            {siteContent.spiritualLeadershipName}
           </h3>
-          <p className="mt-1 text-sm font-semibold text-slate-800">{SPIRITUAL_LEADERSHIP.title}</p>
-          <p className="mt-1 text-xs text-slate-600">{SPIRITUAL_LEADERSHIP.credentials}</p>
+          <p className="mt-1 text-sm font-semibold text-slate-800">{siteContent.spiritualLeadershipTitle}</p>
+          <p className="mt-1 text-xs text-slate-600">{siteContent.spiritualLeadershipCredentials}</p>
           <div className="mt-5">
             <Link
               to="/team"
@@ -225,7 +226,9 @@ export const MentorshipPage: React.FC = () => (
   </div>
 );
 
-export const TeamPage: React.FC = () => (
+export const TeamPage: React.FC = () => {
+  const { teamMembers, siteContent } = useAppData();
+  return (
   <div>
     <PageHero
       eyebrow="Official Team Profiles"
@@ -241,10 +244,10 @@ export const TeamPage: React.FC = () => (
               <Sparkles className="h-3.5 w-3.5" /> Spiritual Leadership
             </p>
             <h2 className="mt-1.5 text-xl font-extrabold sm:text-2xl">
-              {SPIRITUAL_LEADERSHIP.name}
+              {siteContent.spiritualLeadershipName}
             </h2>
-            <p className="mt-1 text-sm font-semibold text-white/90">{SPIRITUAL_LEADERSHIP.title}</p>
-            <p className="mt-0.5 text-xs text-white/75">{SPIRITUAL_LEADERSHIP.credentials}</p>
+            <p className="mt-1 text-sm font-semibold text-white/90">{siteContent.spiritualLeadershipTitle}</p>
+            <p className="mt-0.5 text-xs text-white/75">{siteContent.spiritualLeadershipCredentials}</p>
           </div>
           <div className="rounded-2xl border border-white/15 bg-white/10 px-4 py-3 text-xs text-white/85">
             Sunni Dawate Islami
@@ -257,11 +260,11 @@ export const TeamPage: React.FC = () => (
         <SectionHeader
           eyebrow="Six Separate Profiles"
           title="Our Official Team Members"
-          subtitle="Accurate, verified profiles from the SDI Ummeed Hyderabad Official Team Brief. Approved photographs will replace initials placeholders once supplied."
+          subtitle="Accurate, verified profiles from the SDI Ummeed Hyderabad Official Team Brief. Dedicated educators, engineers, finance professionals, and certified career counsellors."
         />
 
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {OFFICIAL_TEAM_MEMBERS.map((member) => {
+          {teamMembers.map((member) => {
             const tone = TONE_STYLES[member.accentTone];
             return (
               <article
@@ -343,7 +346,8 @@ export const TeamPage: React.FC = () => (
       </div>
     </div>
   </div>
-);
+  );
+};
 
 export const PrivacyPolicyPage: React.FC = () => (
   <div>

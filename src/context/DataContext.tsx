@@ -22,6 +22,7 @@ import {
   type OfficialTeamMember,
   type SiteContentConfig,
 } from '@/data/officialTeam';
+import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import { hasAppointmentConflict } from '@/lib/utils';
 import type {
   ActionPlan,
@@ -106,6 +107,56 @@ interface DataContextValue extends DataState {
 
 const STORAGE_KEY = 'sdi_ummeed_hyd_state_v3';
 
+type CmsKey =
+  | 'site_content'
+  | 'team_members'
+  | 'assessment_questions'
+  | 'careers'
+  | 'programmes'
+  | 'events'
+  | 'resources'
+  | 'branches';
+
+async function syncCmsToSupabase(key: CmsKey, payload: unknown): Promise<void> {
+  if (!isSupabaseConfigured || !supabase) return;
+  try {
+    await supabase.from('site_cms_state').upsert(
+      {
+        id: key,
+        payload,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'id' }
+    );
+  } catch {
+    // Non-admins or offline sessions will keep local state cleanly without crashing UI.
+  }
+}
+
+function applyCmsRow(prev: DataState, key: CmsKey, payload: unknown): DataState {
+  if (payload == null) return prev;
+  switch (key) {
+    case 'site_content':
+      return { ...prev, siteContent: { ...DEFAULT_SITE_CONTENT, ...(payload as Partial<SiteContentConfig>) } };
+    case 'team_members':
+      return Array.isArray(payload) && payload.length ? { ...prev, teamMembers: payload as OfficialTeamMember[] } : prev;
+    case 'assessment_questions':
+      return Array.isArray(payload) && payload.length ? { ...prev, assessmentQuestions: payload as AssessmentQuestion[] } : prev;
+    case 'careers':
+      return Array.isArray(payload) && payload.length ? { ...prev, careers: payload as CareerProfile[] } : prev;
+    case 'programmes':
+      return Array.isArray(payload) ? { ...prev, programmes: payload as Programme[] } : prev;
+    case 'events':
+      return Array.isArray(payload) ? { ...prev, events: payload as EventItem[] } : prev;
+    case 'resources':
+      return Array.isArray(payload) ? { ...prev, resources: payload as EducationalResource[] } : prev;
+    case 'branches':
+      return Array.isArray(payload) ? { ...prev, branches: payload as Branch[] } : prev;
+    default:
+      return prev;
+  }
+}
+
 const INITIAL_STATE: DataState = {
   siteContent: DEFAULT_SITE_CONTENT,
   teamMembers: OFFICIAL_TEAM_MEMBERS,
@@ -162,119 +213,176 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, [state]);
 
+  // Load published CMS changes from Supabase for EVERY live visitor (phones & laptops)
+  // and subscribe to Realtime updates so edits appear immediately.
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase) return;
+    let active = true;
+
+    const loadGlobalCms = async () => {
+      try {
+        const { data, error } = await supabase!.from('site_cms_state').select('id, payload');
+        if (error || !data || !active) return;
+        setState((prev) =>
+          data.reduce((acc, row) => applyCmsRow(acc, row.id as CmsKey, row.payload), prev)
+        );
+      } catch {
+        // Table not yet migrated or network unavailable — keep local state safely.
+      }
+    };
+
+    void loadGlobalCms();
+
+    const channel = supabase
+      .channel('site_cms_state_live')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'site_cms_state' },
+        (change) => {
+          const row = change.new as { id?: string; payload?: unknown } | undefined;
+          if (!active || !row?.id) return;
+          setState((prev) => applyCmsRow(prev, row.id as CmsKey, row.payload));
+        }
+      )
+      .subscribe();
+
+    return () => {
+      active = false;
+      void supabase!.removeChannel(channel);
+    };
+  }, []);
+
   const value: DataContextValue = {
     ...state,
 
     updateSiteContent(patch) {
-      setState((prev) => ({ ...prev, siteContent: { ...prev.siteContent, ...patch } }));
+      setState((prev) => {
+        const next = { ...prev.siteContent, ...patch };
+        void syncCmsToSupabase('site_content', next);
+        return { ...prev, siteContent: next };
+      });
     },
 
     updateTeamMember(id, patch) {
-      setState((prev) => ({
-        ...prev,
-        teamMembers: prev.teamMembers.map((m) => (m.id === id ? { ...m, ...patch } : m)),
-      }));
+      setState((prev) => {
+        const next = prev.teamMembers.map((m) => (m.id === id ? { ...m, ...patch } : m));
+        void syncCmsToSupabase('team_members', next);
+        return { ...prev, teamMembers: next };
+      });
     },
 
     addTeamMember(member) {
-      setState((prev) => ({
-        ...prev,
-        teamMembers: [
+      setState((prev) => {
+        const next = [
           ...prev.teamMembers,
           { ...member, id: `team-${Date.now()}`, order: prev.teamMembers.length + 1 },
-        ],
-      }));
+        ];
+        void syncCmsToSupabase('team_members', next);
+        return { ...prev, teamMembers: next };
+      });
     },
 
     deleteTeamMember(id) {
-      setState((prev) => ({
-        ...prev,
-        teamMembers: prev.teamMembers.filter((m) => m.id !== id),
-      }));
+      setState((prev) => {
+        const next = prev.teamMembers.filter((m) => m.id !== id);
+        void syncCmsToSupabase('team_members', next);
+        return { ...prev, teamMembers: next };
+      });
     },
 
     updateAssessmentQuestion(id, patch) {
-      setState((prev) => ({
-        ...prev,
-        assessmentQuestions: prev.assessmentQuestions.map((q) =>
+      setState((prev) => {
+        const next = prev.assessmentQuestions.map((q) =>
           q.id === id ? { ...q, ...patch } : q
-        ),
-      }));
+        );
+        void syncCmsToSupabase('assessment_questions', next);
+        return { ...prev, assessmentQuestions: next };
+      });
     },
 
     updateCareer(id, patch) {
-      setState((prev) => ({
-        ...prev,
-        careers: prev.careers.map((c) => (c.id === id ? { ...c, ...patch } : c)),
-      }));
+      setState((prev) => {
+        const next = prev.careers.map((c) => (c.id === id ? { ...c, ...patch } : c));
+        void syncCmsToSupabase('careers', next);
+        return { ...prev, careers: next };
+      });
     },
 
     updateProgramme(id, patch) {
-      setState((prev) => ({
-        ...prev,
-        programmes: prev.programmes.map((p) => (p.id === id ? { ...p, ...patch } : p)),
-      }));
+      setState((prev) => {
+        const next = prev.programmes.map((p) => (p.id === id ? { ...p, ...patch } : p));
+        void syncCmsToSupabase('programmes', next);
+        return { ...prev, programmes: next };
+      });
     },
 
     deleteProgramme(id) {
-      setState((prev) => ({
-        ...prev,
-        programmes: prev.programmes.filter((p) => p.id !== id),
-      }));
+      setState((prev) => {
+        const next = prev.programmes.filter((p) => p.id !== id);
+        void syncCmsToSupabase('programmes', next);
+        return { ...prev, programmes: next };
+      });
     },
 
     updateEvent(id, patch) {
-      setState((prev) => ({
-        ...prev,
-        events: prev.events.map((e) => (e.id === id ? { ...e, ...patch } : e)),
-      }));
+      setState((prev) => {
+        const next = prev.events.map((e) => (e.id === id ? { ...e, ...patch } : e));
+        void syncCmsToSupabase('events', next);
+        return { ...prev, events: next };
+      });
     },
 
     deleteEvent(id) {
-      setState((prev) => ({
-        ...prev,
-        events: prev.events.filter((e) => e.id !== id),
-      }));
+      setState((prev) => {
+        const next = prev.events.filter((e) => e.id !== id);
+        void syncCmsToSupabase('events', next);
+        return { ...prev, events: next };
+      });
     },
 
     addResource(res) {
-      setState((prev) => ({
-        ...prev,
-        resources: [
+      setState((prev) => {
+        const next = [
           { ...res, id: `res-${Date.now()}`, updatedAt: new Date().toISOString().slice(0, 10) },
           ...prev.resources,
-        ],
-      }));
+        ];
+        void syncCmsToSupabase('resources', next);
+        return { ...prev, resources: next };
+      });
     },
 
     updateResource(id, patch) {
-      setState((prev) => ({
-        ...prev,
-        resources: prev.resources.map((r) =>
+      setState((prev) => {
+        const next = prev.resources.map((r) =>
           r.id === id ? { ...r, ...patch, updatedAt: new Date().toISOString().slice(0, 10) } : r
-        ),
-      }));
+        );
+        void syncCmsToSupabase('resources', next);
+        return { ...prev, resources: next };
+      });
     },
 
     deleteResource(id) {
-      setState((prev) => ({
-        ...prev,
-        resources: prev.resources.filter((r) => r.id !== id),
-      }));
+      setState((prev) => {
+        const next = prev.resources.filter((r) => r.id !== id);
+        void syncCmsToSupabase('resources', next);
+        return { ...prev, resources: next };
+      });
     },
 
     updateBranch(id, patch) {
-      setState((prev) => ({
-        ...prev,
-        branches: prev.branches.map((b) => (b.id === id ? { ...b, ...patch } : b)),
-      }));
+      setState((prev) => {
+        const next = prev.branches.map((b) => (b.id === id ? { ...b, ...patch } : b));
+        void syncCmsToSupabase('branches', next);
+        return { ...prev, branches: next };
+      });
     },
 
     deleteBranch(id) {
-      setState((prev) => ({
-        ...prev,
-        branches: prev.branches.filter((b) => b.id !== id),
-      }));
+      setState((prev) => {
+        const next = prev.branches.filter((b) => b.id !== id);
+        void syncCmsToSupabase('branches', next);
+        return { ...prev, branches: next };
+      });
     },
 
     saveAssessmentDraft(responses) {
@@ -471,27 +579,30 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     },
 
     addEvent(evt) {
-      setState((prev) => ({
-        ...prev,
-        events: [{ ...evt, id: `evt-${Date.now()}`, registeredCount: 0, isSample: false }, ...prev.events],
-      }));
+      setState((prev) => {
+        const next = [{ ...evt, id: `evt-${Date.now()}`, registeredCount: 0, isSample: false }, ...prev.events];
+        void syncCmsToSupabase('events', next);
+        return { ...prev, events: next };
+      });
     },
 
     addProgramme(prog) {
-      setState((prev) => ({
-        ...prev,
-        programmes: [
+      setState((prev) => {
+        const next = [
           { ...prog, id: `prog-${Date.now()}`, participantsCount: 0, isSample: false },
           ...prev.programmes,
-        ],
-      }));
+        ];
+        void syncCmsToSupabase('programmes', next);
+        return { ...prev, programmes: next };
+      });
     },
 
     addBranch(branch) {
-      setState((prev) => ({
-        ...prev,
-        branches: [...prev.branches, { ...branch, id: `br-${Date.now()}`, studentsCount: 0 }],
-      }));
+      setState((prev) => {
+        const next = [...prev.branches, { ...branch, id: `br-${Date.now()}`, studentsCount: 0 }];
+        void syncCmsToSupabase('branches', next);
+        return { ...prev, branches: next };
+      });
     },
 
     markNotificationRead(id) {

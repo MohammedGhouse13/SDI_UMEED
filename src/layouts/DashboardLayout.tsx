@@ -41,6 +41,7 @@ function getNavForRole(role: AppRole): NavEntry[] {
       return [
         { label: 'Overview', to: '/portal/super-admin', icon: <LayoutDashboard className={iconCls} /> },
         { label: 'Website Editor', to: '/portal/super-admin/editor', icon: <ClipboardCheck className={iconCls} /> },
+        { label: 'Users & Roles', to: '/portal/super-admin/users', icon: <Users className={iconCls} /> },
         { label: 'Branches & Zones', to: '/portal/super-admin#branches', icon: <Building2 className={iconCls} /> },
         { label: 'Approvals', to: '/portal/super-admin#approvals', icon: <UserCheck className={iconCls} /> },
         { label: 'Analytics', to: '/portal/super-admin#analytics', icon: <FileBarChart2 className={iconCls} /> },

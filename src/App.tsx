@@ -38,6 +38,7 @@ import { MentorDashboard } from '@/pages/portals/MentorDashboard';
 import { ParentDashboard, ProfessorDashboard } from '@/pages/portals/ParentProfessorDashboards';
 import { BranchAdminDashboard } from '@/pages/portals/AdminDashboards';
 import { SuperAdminCmsPage } from '@/pages/portals/SuperAdminCmsPage';
+import { SuperAdminUsersPage } from '@/pages/portals/SuperAdminUsersPage';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -140,6 +141,14 @@ export const App: React.FC = () => {
                   element={
                     <ProtectedRoute allowedRoles={['super_admin']}>
                       <SuperAdminCmsPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/portal/super-admin/users"
+                  element={
+                    <ProtectedRoute allowedRoles={['super_admin']}>
+                      <SuperAdminUsersPage />
                     </ProtectedRoute>
                   }
                 />

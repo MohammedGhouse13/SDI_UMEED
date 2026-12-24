@@ -231,7 +231,44 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     };
 
+    const loadLiveRegistrations = async () => {
+      try {
+        const { data: sessionData } = await supabase!.auth.getSession();
+        if (!sessionData?.session) return;
+        const { data, error } = await supabase!
+          .from('registration_requests')
+          .select('id, user_id, requested_role, branch_id, institution_name, grade_or_year, guardian_name, guardian_phone, status, review_notes, created_at, profiles!registration_requests_user_id_fkey(full_name, email, phone), branches(name)')
+          .order('created_at', { ascending: false });
+        if (error || !data || !active) return;
+        const mapped: RegistrationRequest[] = data.map((row: Record<string, unknown>) => {
+          const prof = (row.profiles as { full_name?: string; email?: string; phone?: string } | null) ?? null;
+          const br = (row.branches as { name?: string } | null) ?? null;
+          return {
+            id: String(row.id),
+            userId: String(row.user_id),
+            fullName: prof?.full_name ?? 'Applicant',
+            email: prof?.email ?? '',
+            phone: prof?.phone ?? '',
+            requestedRole: (row.requested_role as 'student' | 'parent') ?? 'student',
+            branchId: String(row.branch_id ?? ''),
+            branchName: br?.name ?? 'Hyderabad Central Branch',
+            institutionName: (row.institution_name as string | null) ?? '',
+            gradeOrYear: (row.grade_or_year as string | null) ?? '',
+            guardianName: (row.guardian_name as string | null) ?? undefined,
+            guardianPhone: (row.guardian_phone as string | null) ?? undefined,
+            status: (row.status as 'pending' | 'approved' | 'rejected') ?? 'pending',
+            reviewNotes: (row.review_notes as string | null) ?? undefined,
+            submittedAt: String(row.created_at ?? new Date().toISOString()),
+          };
+        });
+        setState((prev) => ({ ...prev, registrationRequests: mapped }));
+      } catch {
+        // Ignore if table policy isn't applied yet
+      }
+    };
+
     void loadGlobalCms();
+    void loadLiveRegistrations();
 
     const channel = supabase
       .channel('site_cms_state_live')
@@ -439,6 +476,14 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     },
 
     reviewRegistrationRequest(id, approve, actorName, note) {
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+      if (isSupabaseConfigured && supabase && isUuid) {
+        void supabase.rpc('approve_registration_request', {
+          _request_id: id,
+          _approve: approve,
+          _review_notes: note ?? null,
+        });
+      }
       setState((prev) => {
         const target = prev.registrationRequests.find((r) => r.id === id);
         return {

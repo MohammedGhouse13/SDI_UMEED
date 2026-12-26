@@ -1,0 +1,3 @@
+﻿User-agent: *
+Allow: /
+Sitemap: https://sdi-ummeed-hyd.netlify.app/sitemap.xml

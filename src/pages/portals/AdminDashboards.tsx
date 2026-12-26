@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import {
   Bar,
   BarChart,
@@ -8,7 +9,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { Building2, Calendar, Download, Shield, UserCheck, Users } from 'lucide-react';
+import { Building2, Calendar, Check, Copy, Download, Mail, Shield, UserCheck, Users } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useAppData } from '@/context/DataContext';
 import { Badge, Button, Card, StatCard } from '@/components/ui/Primitives';
@@ -42,6 +43,73 @@ export const BranchAdminDashboard: React.FC<{ isSuperAdmin?: boolean }> = ({ isS
   } = useAppData();
 
   const [selectedMentors, setSelectedMentors] = useState<Record<string, string>>({});
+  const [copiedAptId, setCopiedAptId] = useState<string | null>(null);
+
+  function buildMentorEmailData(
+    mentorName: string,
+    mentorEmail: string,
+    studentName: string,
+    topic: string,
+    scheduledStart: string,
+    mode: string
+  ) {
+    const slotLabel = formatDateTime(scheduledStart);
+    const subject = `SDI Ummeed: New Student Session Assigned — ${studentName}`;
+    const body =
+      `Assalamu Alaikum ${mentorName},
+
+` +
+      `You have been assigned a guidance session on SDI Ummeed Hyderabad.
+
+` +
+      `Student: ${studentName}
+` +
+      `Topic: ${topic}
+` +
+      `Mode: ${mode.replace('_', ' ')}
+` +
+      `Scheduled: ${slotLabel}
+
+` +
+      `Please log in to your Mentor Portal to confirm and record private notes after the session:
+` +
+      `https://sdi-ummeed-hyd.netlify.app/portal/mentor
+
+` +
+      `JazakAllah Khair,
+SDI Ummeed Hyderabad Team`;
+    const gmailUrl =
+      `https://mail.google.com/mail/?view=cm&fs=1` +
+      `&to=${encodeURIComponent(mentorEmail)}` +
+      `&su=${encodeURIComponent(subject)}` +
+      `&body=${encodeURIComponent(body)}`;
+    const mailtoUrl =
+      `mailto:${encodeURIComponent(mentorEmail)}` +
+      `?subject=${encodeURIComponent(subject)}` +
+      `&body=${encodeURIComponent(body)}`;
+    return { subject, body, gmailUrl, mailtoUrl };
+  }
+  const [liveMentors, setLiveMentors] = useState<Array<{ id: string; fullName: string; email?: string }>>([]);
+
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase) return;
+    supabase.rpc('admin_list_mentors').then(({ data, error }) => {
+      if (!error && Array.isArray(data) && data.length > 0) {
+        setLiveMentors(
+          data.map((m: { user_id: string; full_name: string; email: string }) => ({
+            id: m.user_id,
+            fullName: m.full_name,
+            email: m.email,
+          }))
+        );
+      }
+    });
+  }, []);
+
+  const mentorOptions: Array<{ id: string; fullName: string; email?: string }> =
+    liveMentors.length > 0
+      ? liveMentors
+      : teamMembers.map((m) => ({ id: m.id, fullName: m.fullName }));
 
   const [newBranchName, setNewBranchName] = useState('');
   const [newBranchCity, setNewBranchCity] = useState('');
@@ -190,8 +258,8 @@ export const BranchAdminDashboard: React.FC<{ isSuperAdmin?: boolean }> = ({ isS
             </p>
           ) : (
             appointments.map((apt) => {
-              const chosenId = selectedMentors[apt.id] ?? apt.mentorId ?? teamMembers[0]?.id ?? '';
-              const chosenMember = teamMembers.find((m) => m.id === chosenId) ?? teamMembers[0];
+              const chosenId = selectedMentors[apt.id] ?? apt.mentorId ?? mentorOptions[0]?.id ?? '';
+              const chosenMember = mentorOptions.find((m) => m.id === chosenId) ?? mentorOptions[0];
               return (
                 <div
                   key={apt.id}
@@ -228,9 +296,9 @@ export const BranchAdminDashboard: React.FC<{ isSuperAdmin?: boolean }> = ({ isS
                       }
                       className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800"
                     >
-                      {teamMembers.map((m) => (
+                      {mentorOptions.map((m) => (
                         <option key={m.id} value={m.id}>
-                          {m.fullName}
+                          {m.fullName}{m.email ? ` (${m.email})` : ''}
                         </option>
                       ))}
                     </select>
@@ -238,7 +306,18 @@ export const BranchAdminDashboard: React.FC<{ isSuperAdmin?: boolean }> = ({ isS
                       size="sm"
                       onClick={() => {
                         if (chosenMember) {
-                          assignAppointmentMentor(apt.id, chosenMember.id, chosenMember.fullName);
+                          assignAppointmentMentor(apt.id, chosenMember.id, chosenMember.fullName, chosenMember.email);
+                          if (chosenMember.email) {
+                            const { gmailUrl } = buildMentorEmailData(
+                              chosenMember.fullName,
+                              chosenMember.email,
+                              apt.studentName,
+                              apt.topic,
+                              apt.scheduledStart,
+                              apt.mode
+                            );
+                            window.open(gmailUrl, '_blank', 'noopener,noreferrer');
+                          }
                         }
                       }}
                     >
@@ -254,6 +333,59 @@ export const BranchAdminDashboard: React.FC<{ isSuperAdmin?: boolean }> = ({ isS
                       </Button>
                     )}
                   </div>
+
+                  {apt.mentorEmail && apt.status !== 'cancelled' && (() => {
+                    const { body, gmailUrl, mailtoUrl } = buildMentorEmailData(
+                      apt.mentorName,
+                      apt.mentorEmail,
+                      apt.studentName,
+                      apt.topic,
+                      apt.scheduledStart,
+                      apt.mode
+                    );
+                    return (
+                      <div className="mt-2 flex w-full flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-2.5 text-xs">
+                        <span className="text-slate-600">
+                          Send directly from your own email to <strong>{apt.mentorEmail}</strong> (no API key needed):
+                        </span>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <a
+                            href={gmailUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 rounded-lg bg-emeraldBrand px-2.5 py-1 text-xs font-semibold text-white hover:bg-emeraldBrand-dark"
+                          >
+                            <Mail className="h-3.5 w-3.5" /> Open in Gmail
+                          </a>
+                          <a
+                            href={mailtoUrl}
+                            className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                          >
+                            Mail App
+                          </a>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              navigator.clipboard?.writeText(body);
+                              setCopiedAptId(apt.id);
+                              setTimeout(() => setCopiedAptId((cur) => (cur === apt.id ? null : cur)), 2000);
+                            }}
+                            className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                          >
+                            {copiedAptId === apt.id ? (
+                              <>
+                                <Check className="h-3.5 w-3.5 text-emeraldBrand" /> Copied
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="h-3.5 w-3.5" /> Copy Message
+                              </>
+                            )}
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })()}
                 </div>
               );
             })

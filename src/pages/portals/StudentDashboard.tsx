@@ -10,6 +10,7 @@ import {
   Flame,
   Plus,
   Sparkles,
+  Star,
   Target,
   Users,
 } from 'lucide-react';
@@ -30,6 +31,7 @@ export const StudentDashboard: React.FC = () => {
     registeredEventIds,
     events,
     bookAppointment,
+    submitBookingFeedback,
     updateTaskStatus,
     addActionPlanTask,
   } = useAppData();
@@ -44,6 +46,9 @@ export const StudentDashboard: React.FC = () => {
   const [mode, setMode] = useState<'online' | 'in_person' | 'phone'>('online');
   const [aptFeedback, setAptFeedback] = useState<{ ok: boolean; msg: string } | null>(null);
   const [newTaskTitle, setNewTaskTitle] = useState('');
+  const [ratingDrafts, setRatingDrafts] = useState<Record<string, number>>({});
+  const [feedbackDrafts, setFeedbackDrafts] = useState<Record<string, string>>({});
+  const [feedbackStatus, setFeedbackStatus] = useState<Record<string, string>>({});
 
   const completedTasks = myPlan ? myPlan.tasks.filter((t) => t.status === 'completed').length : 0;
   const totalTasks = myPlan?.tasks.length ?? 0;
@@ -308,17 +313,103 @@ export const StudentDashboard: React.FC = () => {
             </Link>
           </div>
           <div className="mt-4 space-y-3">
-            {myAppointments.map((apt) => (
-              <div key={apt.id} className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-sm font-bold text-slate-900">{apt.topic}</p>
-                  <Badge variant={apt.status === 'confirmed' ? 'emerald' : 'amber'}>{apt.status}</Badge>
+            {myAppointments.map((apt) => {
+              const draftRating = ratingDrafts[apt.id] ?? 5;
+              const draftText = feedbackDrafts[apt.id] ?? '';
+              return (
+                <div key={apt.id} className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-sm font-bold text-slate-900">{apt.topic}</p>
+                    <Badge
+                      variant={
+                        apt.status === 'confirmed'
+                          ? 'emerald'
+                          : apt.status === 'completed'
+                          ? 'navy'
+                          : apt.status === 'cancelled' || apt.status === 'rejected'
+                          ? 'rose'
+                          : 'amber'
+                      }
+                    >
+                      {apt.status}
+                    </Badge>
+                  </div>
+                  <p className="mt-1 text-xs text-slate-600">
+                    {formatDateTime(apt.scheduledStart)} • {apt.mode.replace('_', ' ')} • {apt.mentorName}
+                  </p>
+
+                  {apt.status === 'completed' && typeof apt.studentRating === 'number' && (
+                    <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50/70 px-3 py-2 text-xs">
+                      <div className="flex items-center gap-1 font-bold text-amber-800">
+                        <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-500" />
+                        Your rating: {apt.studentRating}/5
+                      </div>
+                      {apt.studentFeedback && (
+                        <p className="mt-1 text-slate-700">“{apt.studentFeedback}”</p>
+                      )}
+                    </div>
+                  )}
+
+                  {apt.status === 'completed' && typeof apt.studentRating !== 'number' && (
+                    <div className="mt-3 rounded-xl border border-slate-200 bg-white p-3">
+                      <p className="text-xs font-bold text-slate-800">Rate & review this session</p>
+                      <div className="mt-2 flex items-center gap-1">
+                        {[1, 2, 3, 4, 5].map((star) => (
+                          <button
+                            key={star}
+                            type="button"
+                            onClick={() => setRatingDrafts((prev) => ({ ...prev, [apt.id]: star }))}
+                            className="p-0.5 transition hover:scale-110"
+                            aria-label={`Rate ${star} star${star === 1 ? '' : 's'}`}
+                          >
+                            <Star
+                              className={`h-5 w-5 ${
+                                star <= draftRating
+                                  ? 'fill-amber-400 text-amber-500'
+                                  : 'text-slate-300'
+                              }`}
+                            />
+                          </button>
+                        ))}
+                        <span className="ml-2 text-xs font-semibold text-slate-600">{draftRating}/5</span>
+                      </div>
+                      <textarea
+                        rows={2}
+                        placeholder="Share brief feedback about your mentor session (optional)..."
+                        value={draftText}
+                        onChange={(e) =>
+                          setFeedbackDrafts((prev) => ({ ...prev, [apt.id]: e.target.value }))
+                        }
+                        className="mt-2 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs outline-none focus:border-emeraldBrand"
+                      />
+                      <div className="mt-2 flex items-center justify-between gap-2">
+                        {feedbackStatus[apt.id] ? (
+                          <span className="text-[11px] font-medium text-rose-600">
+                            {feedbackStatus[apt.id]}
+                          </span>
+                        ) : (
+                          <span />
+                        )}
+                        <Button
+                          size="sm"
+                          onClick={async () => {
+                            const res = await submitBookingFeedback(apt.id, draftRating, draftText);
+                            if (!res.ok) {
+                              setFeedbackStatus((prev) => ({
+                                ...prev,
+                                [apt.id]: res.error ?? 'Could not save feedback.',
+                              }));
+                            }
+                          }}
+                        >
+                          Submit Feedback
+                        </Button>
+                      </div>
+                    </div>
+                  )}
                 </div>
-                <p className="mt-1 text-xs text-slate-600">
-                  {formatDateTime(apt.scheduledStart)} • {apt.mode.replace('_', ' ')} • {apt.mentorName}
-                </p>
-              </div>
-            ))}
+              );
+            })}
           </div>
           <p className="mt-3 text-[11px] text-slate-500">
             Shared guidance summaries: <strong>{sessions.length}</strong> (Confidential mentor notes remain private.)

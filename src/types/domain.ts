@@ -139,8 +139,12 @@ export interface Appointment {
   locationOrLink?: string;
   topic: string;
   status: AppointmentStatus;
+  mentorEmail?: string;
   studentNote?: string;
   mentorResponseNote?: string;
+  studentRating?: number;
+  studentFeedback?: string;
+  feedbackAt?: string;
 }
 
 export interface GuidanceSession {

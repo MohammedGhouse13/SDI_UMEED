@@ -93,8 +93,9 @@ interface DataContextValue extends DataState {
   reviewRegistrationRequest: (id: string, approve: boolean, actorName: string, note?: string) => void;
   bookAppointment: (apt: Omit<Appointment, 'id' | 'status'>) => { ok: boolean; error?: string };
   updateAppointmentStatus: (id: string, status: AppointmentStatus, note?: string) => void;
-  assignAppointmentMentor: (id: string, mentorId: string, mentorName: string) => void;
-  addConfidentialNote: (note: Omit<ConfidentialMentorNote, 'id' | 'createdAt'>) => void;
+  assignAppointmentMentor: (id: string, mentorId: string, mentorName: string, mentorEmail?: string) => void;
+  submitBookingFeedback: (bookingId: string, rating: number, feedback: string) => Promise<{ ok: boolean; error?: string }>;
+  addConfidentialNote: (note: Omit<ConfidentialMentorNote, 'id' | 'createdAt'>, mentorEmail?: string, mentorName?: string, bookingId?: string) => void;
   updateTaskStatus: (planId: string, taskId: string, status: TaskStatus) => void;
   addActionPlanTask: (planId: string, title: string, category: ActionPlan['tasks'][number]['category'], dueDate: string) => void;
   toggleEventRegistration: (eventId: string) => void;
@@ -290,8 +291,12 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
           mode: (row.mode as Appointment['mode']) ?? 'in_person',
           topic: String(row.topic ?? 'Career Guidance'),
           status: (row.status as AppointmentStatus) ?? 'requested',
+          mentorEmail: (row.mentor_email as string | null) ?? undefined,
           studentNote: (row.student_note as string | null) ?? undefined,
           mentorResponseNote: (row.admin_note as string | null) ?? undefined,
+          studentRating: (row.student_rating as number | null) ?? undefined,
+          studentFeedback: (row.student_feedback as string | null) ?? undefined,
+          feedbackAt: (row.feedback_at as string | null) ?? undefined,
         }));
         setState((prev) => ({ ...prev, appointments: mapped }));
       } catch {
@@ -299,8 +304,33 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     };
 
+    const loadLivePrivateNotes = async () => {
+      try {
+        const { data: sessionData } = await supabase!.auth.getSession();
+        if (!sessionData?.session) return;
+        const { data, error } = await supabase!
+          .from('mentor_private_notes')
+          .select('*')
+          .order('created_at', { ascending: false });
+        if (error || !data || !active) return;
+        const mapped: ConfidentialMentorNote[] = data.map((row: Record<string, unknown>) => ({
+          id: String(row.id),
+          studentId: String(row.booking_id ?? row.student_name ?? ''),
+          studentName: String(row.student_name ?? 'Student'),
+          mentorId: String(row.mentor_user_id ?? ''),
+          noteContent: String(row.note_content ?? ''),
+          riskOrSafeguardingFlag: Boolean(row.safeguarding_flag),
+          createdAt: String(row.created_at ?? new Date().toISOString()),
+        }));
+        setState((prev) => ({ ...prev, confidentialNotes: mapped }));
+      } catch {
+        // Table not migrated yet or user does not have mentor/super_admin role
+      }
+    };
+
     void loadLiveRegistrations();
     void loadLiveBookings();
+    void loadLivePrivateNotes();
 
     const channel = supabase
       .channel('site_cms_state_live')
@@ -629,23 +659,31 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }));
     },
 
-    assignAppointmentMentor(id, mentorId, mentorName) {
+    assignAppointmentMentor(id, mentorId, mentorName, mentorEmail) {
       if (isSupabaseConfigured && supabase) {
         supabase
           .from('mentor_bookings')
-          .update({ mentor_id: mentorId, mentor_name: mentorName, status: 'confirmed' })
+          .update({
+            mentor_id: mentorId,
+            mentor_name: mentorName,
+            mentor_email: mentorEmail ?? null,
+            status: 'confirmed',
+          })
           .eq('id', id)
           .then(({ error }) => {
             if (error) {
               console.error('assignAppointmentMentor error:', error);
               alert(`Could not assign mentor: ${error.message}`);
+              return;
             }
           });
       }
       setState((prev) => ({
         ...prev,
         appointments: prev.appointments.map((a) =>
-          a.id === id ? { ...a, mentorId, mentorName, status: 'confirmed' } : a
+          a.id === id
+            ? { ...a, mentorId, mentorName, mentorEmail: mentorEmail ?? a.mentorEmail, status: 'confirmed' }
+            : a
         ),
         auditLogs: [
           {
@@ -655,7 +693,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
             action: 'mentor_assignment.updated',
             entityType: 'mentor_bookings',
             branchName: 'Hyderabad Central Branch',
-            details: `Assigned ${mentorName} to booking ${id}`,
+            details: `Assigned ${mentorName}${mentorEmail ? ` (${mentorEmail})` : ''} to booking ${id}`,
             createdAt: new Date().toISOString(),
           },
           ...prev.auditLogs,
@@ -663,12 +701,62 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }));
     },
 
-    addConfidentialNote(note) {
+    async submitBookingFeedback(bookingId, rating, feedback) {
+      const feedbackAt = new Date().toISOString();
+      if (isSupabaseConfigured && supabase) {
+        const { error } = await supabase.rpc('submit_booking_feedback', {
+          _booking_id: bookingId,
+          _rating: rating,
+          _feedback: feedback.trim(),
+        });
+        if (error) {
+          return { ok: false, error: error.message };
+        }
+      }
+      setState((prev) => ({
+        ...prev,
+        appointments: prev.appointments.map((a) =>
+          a.id === bookingId
+            ? {
+                ...a,
+                studentRating: rating,
+                studentFeedback: feedback.trim() || undefined,
+                feedbackAt,
+              }
+            : a
+        ),
+      }));
+      return { ok: true };
+    },
+
+    addConfidentialNote(note, mentorEmail, mentorName, bookingId) {
       const created: ConfidentialMentorNote = {
         ...note,
         id: `mn-${Date.now()}`,
         createdAt: new Date().toISOString(),
       };
+      if (isSupabaseConfigured && supabase) {
+        supabase.auth.getUser().then(({ data: userData }) => {
+          supabase!
+            .from('mentor_private_notes')
+            .insert({
+              id: created.id,
+              booking_id: bookingId ?? null,
+              student_name: created.studentName,
+              mentor_user_id: userData.user?.id ?? null,
+              mentor_email: mentorEmail ?? userData.user?.email ?? null,
+              mentor_name: mentorName ?? null,
+              note_content: created.noteContent,
+              safeguarding_flag: created.riskOrSafeguardingFlag,
+            })
+            .then(({ error }) => {
+              if (error) {
+                console.error('mentor_private_notes insert error:', error);
+                alert(`Could not save private note in Supabase: ${error.message}`);
+              }
+            });
+        });
+      }
       setState((prev) => ({
         ...prev,
         confidentialNotes: [created, ...prev.confidentialNotes],

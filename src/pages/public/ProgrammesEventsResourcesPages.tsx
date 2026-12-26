@@ -172,7 +172,7 @@ export const ResourcesPage: React.FC = () => {
 };
 
 export const ContactPage: React.FC = () => {
-  const { submitContactMessage } = useAppData();
+  const { submitContactMessage, siteContent } = useAppData();
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -208,21 +208,21 @@ export const ContactPage: React.FC = () => {
               <MapPin className="mt-0.5 h-5 w-5 text-emeraldBrand" />
               <div>
                 <p className="font-bold text-slate-900">Primary Location</p>
-                <p className="text-xs text-slate-600">Hyderabad, Telangana, India</p>
+                <p className="text-xs text-slate-600">{siteContent.contactAddress}</p>
               </div>
             </div>
             <div className="flex items-start gap-3">
               <Mail className="mt-0.5 h-5 w-5 text-emeraldBrand" />
               <div>
                 <p className="font-bold text-slate-900">Official Email</p>
-                <p className="text-xs text-slate-600">Pending official organisation email update</p>
+                <p className="text-xs text-slate-600">{siteContent.contactEmail}</p>
               </div>
             </div>
             <div className="flex items-start gap-3">
               <Phone className="mt-0.5 h-5 w-5 text-emeraldBrand" />
               <div>
                 <p className="font-bold text-slate-900">Helpline / Office Phone</p>
-                <p className="text-xs text-slate-600">Pending official helpline number update</p>
+                <p className="text-xs text-slate-600">{siteContent.contactPhone}</p>
               </div>
             </div>
           </Card>

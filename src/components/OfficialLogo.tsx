@@ -8,11 +8,6 @@ interface OfficialLogoProps {
   className?: string;
 }
 
-/**
- * TEMPORARY OFFICIAL LOGO PLACEHOLDER
- * Per brand requirements, we do NOT recreate, distort, or invent official Arabic calligraphy.
- * Place the official supplied logo artwork at: /public/assets/sdi-ummeed-logo.png
- */
 export const OfficialLogo: React.FC<OfficialLogoProps> = ({
   variant = 'dark',
   compact = false,
@@ -24,15 +19,17 @@ export const OfficialLogo: React.FC<OfficialLogoProps> = ({
     <div className={cn('inline-flex items-center gap-3', className)}>
       <div
         className={cn(
-          'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-dashed text-[10px] font-bold tracking-tight',
+          'flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white p-0.5 shadow-sm',
           variant === 'light'
-            ? 'border-goldBrand/80 bg-white/10 text-goldBrand-light'
-            : 'border-emeraldBrand/40 bg-emeraldBrand-50 text-emeraldBrand'
+            ? 'ring-1 ring-goldBrand/50'
+            : 'ring-1 ring-slate-200'
         )}
-        title="Temporary placeholder — supply official logo at public/assets/sdi-ummeed-logo.png"
-        aria-label="SDI Ummeed official logo placeholder"
       >
-        LOGO
+        <img
+          src="/assets/sdi-ummeed-logo.png"
+          alt="SDI Ummeed Hyderabad Official Logo"
+          className="h-full w-full object-contain"
+        />
       </div>
       {!compact && (
         <div className="leading-tight">
